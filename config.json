@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "gamePath": "/game-widget/game.html",
+  "repeatHours": 24,
+  "trigger": {
+    "type": "click",
+    "selector": ".add-to-cart"
+  }
+}
