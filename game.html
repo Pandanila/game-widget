@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тестовая игровая механика</title>
+  <style>
+    :root {
+      font-family: Inter, Arial, sans-serif;
+      color: #171717;
+      background: transparent;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(217,255,103,.9), transparent 34%),
+        radial-gradient(circle at 90% 90%, rgba(255,121,190,.78), transparent 34%),
+        #f7f4ef;
+    }
+    main {
+      width: min(100%, 520px);
+      text-align: center;
+    }
+    .eyebrow {
+      margin: 0 0 10px;
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-weight: 900;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 8vw, 60px);
+      line-height: .94;
+      letter-spacing: -.06em;
+    }
+    .description {
+      max-width: 430px;
+      margin: 15px auto 24px;
+      color: #57534e;
+      line-height: 1.45;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      perspective: 900px;
+    }
+    .card {
+      position: relative;
+      aspect-ratio: .72;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform .55s ease, opacity .2s ease;
+    }
+    .card[disabled] { cursor: default; }
+    .card.flipped { transform: rotateY(180deg); }
+    .card.dimmed { opacity: .36; }
+    .face {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 20px;
+      backface-visibility: hidden;
+      box-shadow: 0 16px 32px rgba(0,0,0,.15);
+      font-size: 44px;
+      font-weight: 900;
+    }
+    .front {
+      color: white;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.22), transparent 45%),
+        #5d45ff;
+    }
+    .back {
+      padding: 12px;
+      transform: rotateY(180deg);
+      background: white;
+      font-size: 19px;
+      line-height: 1.05;
+    }
+    .result {
+      display: none;
+      margin-top: 22px;
+      padding: 22px;
+      border-radius: 20px;
+      background: white;
+      box-shadow: 0 18px 50px rgba(0,0,0,.12);
+    }
+    .result.visible {
+      display: block;
+      animation: appear .35s ease both;
+    }
+    .promo {
+      display: inline-block;
+      margin: 12px 0 17px;
+      padding: 10px 15px;
+      border: 2px dashed #171717;
+      border-radius: 12px;
+      font: 900 22px ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .06em;
+    }
+    .actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .action {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .primary { color: white; background: #171717; }
+    .secondary { background: #ece8e1; }
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 420px) {
+      body { padding: 16px; }
+      .cards { gap: 8px; }
+      .face { border-radius: 15px; font-size: 34px; }
+      .back { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Отдельный проект виджета</p>
+    <h1>Выберите подарок</h1>
+    <p class="description">
+      Эта игра загружена с другого адреса и отображается внутри iframe на тестовом магазине.
+    </p>
+
+    <section class="cards" aria-label="Карточки с подарками">
+      <button class="card" data-reward="Скидка 10%">
+        <span class="face front">?</span>
+        <span class="face back">Скидка<br>10%</span>
+      </button>
+      <button class="card" data-reward="Бесплатная доставка">
+        <span class="face front">?</span>
+        <span class="face back">Доставка<br>0 ₽</span>
+      </button>
+      <button class="card" data-reward="Подарок к заказу">
+        <span class="face front">?</span>
+        <span class="face back">Подарок<br>к заказу</span>
+      </button>
+    </section>
+
+    <section class="result" id="result">
+      <div id="reward-title"><b>Ваш подарок:</b></div>
+      <div class="promo">DEMO10</div>
+      <div class="actions">
+        <button class="action primary" id="take">Забрать подарок</button>
+        <button class="action secondary" id="close">Закрыть</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const parentOrigin =
+      new URLSearchParams(window.location.search).get("parent_origin");
+
+    function send(name, payload = {}) {
+      if (!parentOrigin) {
+        console.warn("[DemoGame] parent_origin не передан.");
+        return;
+      }
+
+      window.parent.postMessage(
+        {
+          source: "demo-game",
+          name,
+          payload
+        },
+        parentOrigin
+      );
+    }
+
+    const cards = [...document.querySelectorAll(".card")];
+    const result = document.getElementById("result");
+    const rewardTitle = document.getElementById("reward-title");
+
+    send("game_loaded", {
+      gameOrigin: window.location.origin,
+      parentOrigin
+    });
+
+    cards.forEach((card) => {
+      card.addEventListener("click", () => {
+        if (card.disabled) return;
+
+        cards.forEach((item) => {
+          item.disabled = true;
+          if (item !== card) item.classList.add("dimmed");
+        });
+
+        card.classList.add("flipped");
+
+        const reward = card.dataset.reward;
+        rewardTitle.innerHTML = `<b>Ваш подарок:</b> ${reward}`;
+        result.classList.add("visible");
+
+        send("game_completed", { reward });
+      });
+    });
+
+    document.getElementById("take").addEventListener("click", () => {
+      send("cta_clicked", {
+        promoCode: "DEMO10"
+      });
+    });
+
+    document.getElementById("close").addEventListener("click", () => {
+      send("close_requested");
+    });
+  </script>
+</body>
+</html>
